@@ -7,6 +7,8 @@ from tools.PSNR import psnr_arrays
 from tools.contrast import contrast_arrays
 from tools.brightness import brightness_arrays
 from tools.histogram import histogram_arrays
+from tools.colourcast import colour_cast_arrays
+
 
 
 def test_psnr_identical():
@@ -75,3 +77,41 @@ def test_image_info(tmp_path):
     info = image_info(str(path))
     assert (info["width"], info["height"], info["channels"]) == (30, 20, 3)
     assert info["format"] == "png"
+    
+
+
+def flat(r, g, b):
+    return np.full((8, 8, 3), (r, g, b), dtype=np.uint8)
+
+
+def test_identical_images_are_neutral():
+    r = colour_cast_arrays(flat(128, 128, 128), flat(128, 128, 128))
+    assert r["delta_a"] == pytest.approx(0.0, abs=1e-6)
+    assert r["red_green"] == "neutral" and r["yellow_blue"] == "neutral"
+
+
+def test_more_red_shifts_towards_red():
+    r = colour_cast_arrays(flat(128, 128, 128), flat(150, 128, 128))
+    assert r["delta_a"] > 0
+    assert r["red_green"] == "towards red"
+    assert r["rgb_mean_shift"]["red"] == pytest.approx(22.0)
+    assert r["rgb_mean_shift"]["green"] == pytest.approx(0.0)
+
+
+def test_less_green_also_shifts_towards_red():
+    r = colour_cast_arrays(flat(128, 128, 128), flat(128, 100, 128))
+    assert r["delta_a"] > 0
+    assert r["rgb_mean_shift"]["green"] < 0
+
+
+def test_more_blue_shifts_towards_blue():
+    r = colour_cast_arrays(flat(128, 128, 128), flat(128, 128, 160))
+    assert r["delta_b"] < 0
+    assert r["yellow_blue"] == "towards blue"
+
+
+def test_swapping_images_flips_the_sign():
+    a, b = flat(128, 128, 128), flat(150, 120, 128)
+    fwd = colour_cast_arrays(a, b)["delta_a"]
+    rev = colour_cast_arrays(b, a)["delta_a"]
+    assert fwd == pytest.approx(-rev)
