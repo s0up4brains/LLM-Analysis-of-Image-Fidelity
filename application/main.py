@@ -18,12 +18,13 @@ client = Anthropic()
 
 model = "claude-haiku-5-5"
 max_steps = 10
-max_tokens = 1024
+max_tokens = 2048
 
 system = ("Your task is to analyse how an edited image differs from a reference image."
           "You cannot see the images; you only have measurement tools that take file paths"
           "Choose only the tools you need, and base every number in your report on the tool output(s)."
           "Do not state figures that no tool produced. If a tool produces an error, adjust and retry."
+          "You may not need all of the tools, start with the cheapest tools and stop once the question is answered"
           )
 
 PAIR_PROPS = {
